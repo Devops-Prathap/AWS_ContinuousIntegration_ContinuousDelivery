@@ -1,0 +1,40 @@
+version: 0.2
+
+env:
+  parameter-store:
+    DOCKER_REGISTRY_USERNAME: /Myapp/Docker-credentials/username
+    DOCKER_REGISTRY_PASSWORD: /Myapp/Docker-credentials/password
+    DOCKER_REGISTRY_URL: /Myapp/Docker-Registry/url
+
+phases:
+
+  install:
+    runtime-versions:
+      python: 3.11
+
+  pre_build:
+    commands:
+      - echo "========== CURRENT DIRECTORY =========="
+      - pwd
+      - echo "========== FILES =========="
+      - ls -la
+      - echo "========== INSTALLING REQUIREMENTS =========="
+      - pip install -r requirements.txt
+      - echo "========== DOCKER LOGIN =========="
+      - echo "$DOCKER_REGISTRY_PASSWORD" | docker login -u "$DOCKER_REGISTRY_USERNAME" --password-stdin "$DOCKER_REGISTRY_URL"
+
+  build:
+    commands:
+      - echo "========== BUILDING DOCKER IMAGE =========="
+      - docker build -t "$DOCKER_REGISTRY_URL/$DOCKER_REGISTRY_USERNAME/simple-python-flask-app:latest" .
+
+      - echo "========== PUSHING DOCKER IMAGE =========="
+      - docker push "$DOCKER_REGISTRY_URL/$DOCKER_REGISTRY_USERNAME/simple-python-flask-app:latest"
+
+  post_build:
+    commands:
+      - echo "========== BUILD COMPLETED SUCCESSFULLY =========="
+
+artifacts:
+  files:
+    - '**/*'
