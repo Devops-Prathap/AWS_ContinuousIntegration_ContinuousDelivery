@@ -14,27 +14,28 @@ phases:
 
   pre_build:
     commands:
-      - echo "========== CURRENT DIRECTORY =========="
-      - pwd
-      - echo "========== FILES =========="
-      - ls -la
-      - echo "========== INSTALLING REQUIREMENTS =========="
+      - echo "Installing Python Dependencies..."
       - pip install -r requirements.txt
-      - echo "========== DOCKER LOGIN =========="
+
+      - echo "Logging into Docker Registry..."
       - echo "$DOCKER_REGISTRY_PASSWORD" | docker login -u "$DOCKER_REGISTRY_USERNAME" --password-stdin "$DOCKER_REGISTRY_URL"
 
   build:
     commands:
-      - echo "========== BUILDING DOCKER IMAGE =========="
+      - echo "Building Docker Image..."
+
       - docker build -t "$DOCKER_REGISTRY_URL/$DOCKER_REGISTRY_USERNAME/simple-python-flask-app:latest" .
 
-      - echo "========== PUSHING DOCKER IMAGE =========="
+      - docker tag "$DOCKER_REGISTRY_URL/$DOCKER_REGISTRY_USERNAME/simple-python-flask-app:latest" "$DOCKER_REGISTRY_URL/$DOCKER_REGISTRY_USERNAME/simple-python-flask-app:$CODEBUILD_BUILD_NUMBER"
+
+      - echo "Pushing Docker Images..."
+
       - docker push "$DOCKER_REGISTRY_URL/$DOCKER_REGISTRY_USERNAME/simple-python-flask-app:latest"
+
+      - docker push "$DOCKER_REGISTRY_URL/$DOCKER_REGISTRY_USERNAME/simple-python-flask-app:$CODEBUILD_BUILD_NUMBER"
 
   post_build:
     commands:
-      - echo "========== BUILD COMPLETED SUCCESSFULLY =========="
-
-artifacts:
-  files:
-    - '**/*'
+      - echo "Docker Image Successfully Pushed."
+      - echo "CI Pipeline Completed Successfully."
+      - echo "Build Number = $CODEBUILD_BUILD_NUMBER"
